@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>系统架构 · 本地部署的 LLM 长期记忆与人格一致性系统</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --line:#30363d;
+    --fg:#e6edf3; --dim:#8b949e; --blue:#58a6ff; --green:#3fb950;
+    --purple:#bc8cff; --orange:#d29922; --red:#f85149;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;
+    line-height:1.6;
+  }
+  header{padding:40px 32px 20px;max-width:1240px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+  .sub{color:var(--dim);font-size:14px;margin:0}
+  .hint{color:var(--dim);font-size:13px;margin-top:14px;padding:10px 14px;
+    border:1px solid var(--line);border-radius:8px;background:var(--panel);display:inline-block}
+  main{max-width:1240px;margin:0 auto;padding:20px 32px 60px;
+    display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:start}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .layer{
+    position:relative;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel);padding:14px 16px;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .15s;
+  }
+  .layer:hover{border-color:#484f58;background:var(--panel2)}
+  .layer.on{border-color:var(--blue);background:#121d2f}
+  .layer.on::before{
+    content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;
+    background:var(--blue);border-radius:0 3px 3px 0;
+  }
+  .layer .top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .tag{font-size:11px;color:var(--dim);border:1px solid var(--line);
+    padding:1px 7px;border-radius:20px;font-variant-numeric:tabular-nums}
+  .layer h3{margin:0;font-size:15px;font-weight:600}
+  .layer p{margin:0;font-size:13px;color:var(--dim)}
+  .flow{text-align:center;color:#484f58;font-size:13px;line-height:1;margin:-4px 0}
+
+  aside{position:sticky;top:24px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel);padding:20px 20px 24px;min-height:420px}
+  aside h2{margin:0 0 4px;font-size:16px}
+  aside .desc{color:var(--dim);font-size:13px;margin:0 0 16px;
+    padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .blk{margin-bottom:16px}
+  .blk h4{margin:0 0 6px;font-size:12px;color:var(--dim);font-weight:600;
+    text-transform:uppercase;letter-spacing:.06em}
+  ul{margin:0;padding-left:18px;font-size:13px}
+  li{margin-bottom:5px}
+  li::marker{color:#484f58}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;
+    background:#1f242c;padding:1px 5px;border-radius:4px;color:#a5d6ff}
+  .empty{color:var(--dim);font-size:13px;padding-top:8px}
+  .pill{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;
+    border:1px solid var(--line);color:var(--dim);margin:0 4px 4px 0}
+  footer{max-width:1240px;margin:0 auto;padding:0 32px 60px;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>系统架构 · 本地部署的 LLM 长期记忆与人格一致性系统</h1>
+  <p class="sub">单机部署 · 97 个模块 · 约 60 个持久化状态文件 · 5 级降级链 · 5 道输出拦截</p>
+  <div class="hint">点左侧任意一层，看它负责什么、读写哪些状态</div>
+</header>
+
+<main>
+  <div class="stack" id="stack">
+    <!-- 接入层 -->
+    <div class="layer" data-k="gateway">
+      <div class="top"><span class="tag">L1</span><h3>接入层 · 协议与消息</h3></div>
+      <p>即时通讯 / OneBot v11 ↔ WebSocket，单实例锁防双开，收到即落原话档案</p>
+    </div>
+    <div class="flow">▼</div>
+
+    <!-- 上下文装配 -->
+    <div class="layer" data-k="context">
+      <div class="top"><span class="tag">L2</span><h3>上下文装配 · 记忆召回</h3></div>
+      <p>六层记忆按预算挑选，事实最多 6 条，单一由头压制，今日一页</p>
+    </div>
+    <div class="flow">▼</div>
+
+    <!-- 生成 -->
+    <div class="layer" data-k="gen">
+      <div class="top"><span class="tag">L3</span><h3>生成层 · 两阶段思考 + 模型路由</h3></div>
+      <p>先内心独白后正文；主模型 → 4 级备用 → 本地，逐级退避不熔断</p>
+    </div>
+    <div class="flow">▼</div>
+
+    <!-- 护栏 -->
+    <div class="layer" data-k="guard">
+      <div class="top"><span class="tag">L4</span><h3>护栏层 · 五道输出拦截</h3></div>
+      <p>虚构 / 雷区 / 复读 / 舞台动作 / 回避型空回，规则判断不走模型</p>
+    </div>
+    <div class="flow">▼</div>
+
+    <!-- 表达 -->
+    <div class="layer" data-k="express">
+      <div class="top"><span class="tag">L5</span><h3>表达层 · 分条与多模态</h3></div>
+      <p>按句长分 1–3 条、打字节奏、语音 / 画图 / 表情包</p>
+    </div>
+    <div class="flow">▼</div>
+
+    <!-- 状态 -->
+    <div class="layer" data-k="state">
+      <div class="top"><span class="tag">S</span><h3>状态层 · 横向贯穿</h3></div>
+      <p>约 60 个 JSON + 只追加的原话档案，是所有层的唯一事实源</p>
+    </div>
+  </div>
+
+  <aside id="aside">
+    <h2 id="a-title">选一层看细节</h2>
+    <p class="desc" id="a-desc">这里会显示该层的职责、关键机制与读写的状态文件。</p>
+    <div id="a-body" class="empty">—</div>
+  </aside>
+</main>
+
+<footer>
+  文档与架构为本项目公开部分；源码与全部运行数据不随仓库公开。
+</footer>
+
+<script>
+const DATA = {
+  gateway: {
+    title: "接入层 · 协议与消息",
+    desc: "负责把聊天软件的消息变成内部事件，并把她的回复送出去。这一层不参与任何「怎么说话」的决策。",
+    blocks: [
+      ["关键机制", [
+        "WebSocket 长连接 + 心跳，断线自动重连",
+        "单实例锁：端口占用检测，防止两个进程同时发言",
+        "入站消息先落 <code>history/*.jsonl</code>（只追加，模型无权改写）",
+        "发送去重：同一条内容不重复发出"
+      ]],
+      ["为什么先落原话", [
+        "原话档案是整个系统里唯一不可篡改的事实源。",
+        "后面所有「你上次说过……」都回这里取，不信任任何 summary。"
+      ]],
+      ["读写状态", ["<span class='pill'>history/*.jsonl</span><span class='pill'>单实例锁</span>"]]
+    ]
+  },
+  context: {
+    title: "上下文装配 · 记忆召回",
+    desc: "每轮真正进 prompt 的东西是有限的。这一层决定「带哪 6 条记忆、以什么顺序、谁压谁」。",
+    blocks: [
+      ["六层记忆", [
+        "L0 原话档案 → L1 长期事实 → L2 工作记忆 → L3 观点 → L4 疑问 → L5 意识流",
+        "按「确定性」和「时效」分层，写入权限各不同"
+      ]],
+      ["三道硬约束", [
+        "注入预算：事实每轮最多 6 条，不随窗口放大而放大",
+        "去重：已注入过的记 <code>lastInjected</code>，不连续占配额",
+        "单一由头压制：一轮只允许一个话题当锚点，防止拼贴"
+      ]],
+      ["排序位置比内容更要紧", [
+        "越靠近最后一条 user 消息的注入，权重越大。",
+        "所以「这轮该说什么」必须排在「今天在干嘛」之前，否则会被顶掉。"
+      ]],
+      ["读写状态", ["<span class='pill'>facts</span><span class='pill'>mind</span><span class='pill'>curious</span><span class='pill'>stream</span><span class='pill'>bond</span>"]]
+    ]
+  },
+  gen: {
+    title: "生成层 · 两阶段思考 + 模型路由",
+    desc: "先把「她心里在想什么」写出来，再写「她说出口的话」。两段分开，语气才不会被推理带跑。",
+    blocks: [
+      ["两阶段", [
+        "阶段一：内心独白（不对用户可见，用于定调）",
+        "阶段二：正文生成（按人设的句式约束输出）"
+      ]],
+      ["5 级降级链", [
+        "付费主模型 → 免费备用档 ×2 → 备用档 ×3 → 本地 14B → 本地 7B",
+        "按「余额 / 限流 / 延迟」三类信号切换，均走逐级退避重试、不熔断",
+        "区分「余额耗尽」（长冷却）与「访问量过大」（短退避）两种错误"
+      ]],
+      ["声音粘性", [
+        "成功一次后一段时间内沿用同一模型。",
+        "否则一段对话里换两种脾气，比慢一点更伤。"
+      ]],
+      ["读写状态", ["<span class='pill'>auto-switch-state</span><span class='pill'>billing-state</span>"]]
+    ]
+  },
+  guard: {
+    title: "护栏层 · 五道输出拦截",
+    desc: "生成完之后、发送之前。全部是规则判断，几毫秒、零 token。",
+    blocks: [
+      ["五道闸", [
+        "① 虚构剧情：戏剧化词 + 假设句 + 第二人称质问 + 替人编内心戏",
+        "② 雷区：用户说过不想听的话题，自动采集不靠手填",
+        "③ 主题级复读：3-gram 重合率，抓同一件事反复讲",
+        "④ 括号舞台动作：<code>（冷笑）</code> 一类直接剥，剥完没话则重生成",
+        "⑤ 回避型空回：「算了」「没什么」判为没接住，要求重说"
+      ]],
+      ["为什么不用模型判", [
+        "模型判一次要几百毫秒、烧 token，且同样会误判、可能空回。",
+        "规则判断结果稳定，且能写进日志倒查。"
+      ]],
+      ["拦住之后", ["重生成 → 降级表达 → 沉默但留信号。底线是宁可少说、不能编。"]]
+    ]
+  },
+  express: {
+    title: "表达层 · 分条与多模态",
+    desc: "同样一句话，怎么切成气泡、隔多久发，决定了「像不像人在打字」。",
+    blocks: [
+      ["分条规则", [
+        "≤22 字 1 条 / 23–60 字 2 条 / >60 字 3 条，不是固定 3 条",
+        "条间插入随机延迟，模拟打字节奏"
+      ]],
+      ["多模态", [
+        "语音：文本 → 本地 TTS（声音克隆），念不了太长，20–30 字最舒服",
+        "画图：按需生成，不标榜、不承诺没做的事",
+        "表情包：本地库 + 网图，连续两条不重复发图"
+      ]],
+      ["一条铁律", ["嘴上说「我画给你」「我去看看」，就必须跟上对应动作；做不到就直说没弄成。"]]
+    ]
+  },
+  state: {
+    title: "状态层 · 约 60 个 JSON + 原话档案",
+    desc: "横向贯穿所有层。这一层不是缓存，是「她是谁」的全部依据。",
+    blocks: [
+      ["分层", [
+        "原话档案：<code>history/*.jsonl</code>，只追加、永不改写",
+        "事实 / 观点 / 疑问 / 意识流：各有独立文件与衰减规则",
+        "人格：四旋钮 + 漂移 + 疤 + 情绪 + 关系分"
+      ]],
+      ["自愈", [
+        "每日记忆体检：同类合并（相似度 ≥0.8）、冲突降权、过期清理",
+        "全量备份保留 30 天；进程 9 秒看门狗自动拉起"
+      ]],
+      ["读写状态", ["<span class='pill'>profile</span><span class='pill'>mind</span><span class='pill'>scar</span><span class='pill'>emo</span><span class='pill'>bond</span><span class='pill'>genome</span>"]]
+    ]
+  }
+};
+
+const stack = document.getElementById('stack');
+const aTitle = document.getElementById('a-title');
+const aDesc = document.getElementById('a-desc');
+const aBody = document.getElementById('a-body');
+
+stack.addEventListener('click', (e) => {
+  const el = e.target.closest('.layer');
+  if (!el) return;
+  const d = DATA[el.dataset.k];
+  if (!d) return;
+  document.querySelectorAll('.layer').forEach(x => x.classList.toggle('on', x === el));
+  aTitle.textContent = d.title;
+  aDesc.textContent = d.desc;
+  aBody.className = '';
+  aBody.innerHTML = d.blocks.map(([h, items]) => `
+    <div class="blk">
+      <h4>${h}</h4>
+      <ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>
+    </div>`).join('');
+});
+
+// 默认展开第一层
+document.querySelector('.layer').click();
+</script>
+</body>
+</html>

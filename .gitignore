@@ -1,0 +1,24 @@
+# 密钥与配置
+config.keys.json
+config.json
+panel.json
+*token*
+*.key
+
+# 真实数据与日志
+history/
+bots/*.json
+bots/*.bak-*
+*.log
+logs/
+
+# 本地状态与运行产物
+*.pid
+node_modules/
+.DS_Store
+
+# 源码不进公开仓库（额外防线）
+*.mjs
+*.ts
+bots/
+data/
