@@ -143,7 +143,7 @@
           <div class="n">4</div>
           <div class="body">
             <div class="t">护栏检查</div>
-            <div class="d">五道拦截逐条过：虚构 / 雷区 / 复读 / 舞台动作 / 回避</div>
+            <div class="d">五道拦截逐条过：虚构 / 敏感话题 / 复读 / 元话语 / 敷衍空回</div>
           </div>
         </div>
         <div class="step" data-i="4">
@@ -263,7 +263,7 @@ async function play(){
   steps[3].classList.add('done');
   steps[3].querySelector('.d').innerHTML =
     '<span class="badge b-green">通过</span>重生成后 5 道闸全过；' +
-    '复查项：无虚构、无雷区、无复读、无舞台动作、非回避型';
+    '复查项：无虚构、无敏感话题、无复读、无元话语、非敷衍空回';
 
   // 5 分条输出
   setStep(4);
@@ -283,7 +283,7 @@ async function play(){
 
   verdictText.innerHTML =
     '初稿里那句「你上次不也没过吗」读起来很自然，也很像人——但原话档案里没有这件事，' +
-    '她是把「常见的安慰套路」当成了「我们之间的记忆」。<br><br>' +
+    '它是把「常见的安慰套路」当成了「我们之间的记忆」。<br><br>' +
     '护栏之所以用规则而不是模型来判断，是因为这类问题发生在<strong>生成之后</strong>：' +
     '模型写完那句话时，prompt 里的约束已经失效了。';
   verdict.classList.add('show');
@@ -301,9 +301,9 @@ resetBtn.onclick = () => {
   verdict.classList.remove('show');
   steps[1].querySelector('.d').innerHTML =
     '从 12 条事实里按相关度挑 1 条：<code>他下周有一场考试</code>';
-  steps[2].querySelector('.d').innerHTML = '先写内心独白（不对外），再写正文';
+  steps[2].querySelector('.d').innerHTML = '先写内部定调草稿（不对外），再写正文';
   steps[3].querySelector('.d').innerHTML =
-    '五道拦截逐条过：虚构 / 雷区 / 复读 / 舞台动作 / 回避';
+    '五道拦截逐条过：虚构 / 敏感话题 / 复读 / 元话语 / 敷衍空回';
   playBtn.textContent = '开始演示';
 };
 </script>
